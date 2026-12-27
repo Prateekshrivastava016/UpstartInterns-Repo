@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealKaroAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg-deep:#0D1F1A;
+    --bg-panel:#122921;
+    --bg-card:#183D31;
+    --bg-card-hover:#1F4A3B;
+    --line:#25493C;
+    --text-primary:#EAF3EF;
+    --text-muted:#8FAC9F;
+    --text-dim:#5D7A6D;
+    --coral:#FF6B4A;
+    --coral-dim:#4A2A20;
+    --teal:#2DD4A7;
+    --teal-dim:#173E33;
+    --blue:#4FA8FF;
+    --blue-dim:#17293E;
+    --gold:#F2B84B;
+    --gold-dim:#3E3117;
+    --violet:#A78BFA;
+    --violet-dim:#2C2340;
+    --red:#FF5C5C;
+    --radius-s:8px;
+    --radius-m:14px;
+    --radius-l:20px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--bg-deep);
+    color:var(--text-primary);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.headline{font-family:'Space Grotesk',sans-serif;}
+  ::selection{background:var(--teal); color:var(--bg-deep);}
+  button{font-family:inherit; cursor:pointer;}
+  input,select{font-family:inherit;}
+  ::-webkit-scrollbar{width:8px; height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--line); border-radius:8px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  /* ---------- AUTH ---------- */
+  #authScreen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(45,212,167,0.12), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(255,107,74,0.10), transparent 40%),
+      var(--bg-deep);
+    padding:24px;
+  }
+  .auth-wrap{width:100%; max-width:400px;}
+  .auth-brand{display:flex; align-items:center; gap:10px; margin-bottom:36px; justify-content:center;}
+  .auth-brand .mark{
+    width:40px; height:40px; border-radius:11px;
+    background:linear-gradient(135deg,var(--teal),var(--blue));
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px;
+  }
+  .auth-brand .name{font-size:22px; font-weight:700; letter-spacing:-0.02em;}
+  .auth-brand .name span{color:var(--teal);}
+  .auth-card{
+    background:var(--bg-panel); border:1px solid var(--line);
+    border-radius:var(--radius-l); padding:32px;
+  }
+  .auth-tabs{display:flex; gap:4px; background:var(--bg-deep); padding:4px; border-radius:var(--radius-m); margin-bottom:24px;}
+  .auth-tab{flex:1; text-align:center; padding:9px; border:none; background:transparent; color:var(--text-muted); border-radius:9px; font-weight:600; font-size:14px; transition:all .15s;}
+  .auth-tab.active{background:var(--bg-card); color:var(--text-primary);}
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-size:12.5px; color:var(--text-muted); margin-bottom:6px; font-weight:500;}
+  .field input,.field select{
+    width:100%; padding:11px 13px; background:var(--bg-deep); border:1px solid var(--line);
+    border-radius:var(--radius-s); color:var(--text-primary); font-size:14.5px; outline:none;
+    transition:border-color .15s;
+  }
+  .field input:focus,.field select:focus{border-color:var(--teal);}
+  .btn{
+    border:none; border-radius:var(--radius-s); padding:12px 18px; font-weight:600; font-size:14.5px;
+    transition:transform .1s, opacity .15s; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn:active{transform:scale(0.98);}
+  .btn-primary{background:var(--teal); color:#062017; width:100%;}
+  .btn-primary:hover{opacity:.92;}
+  .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--text-primary);}
+  .btn-ghost:hover{border-color:var(--teal);}
+  .btn-sm{padding:8px 12px; font-size:13px;}
+  .auth-row2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .auth-note{text-align:center; font-size:12.5px; color:var(--text-dim); margin-top:18px; line-height:1.6;}
+  .auth-error{background:rgba(255,92,92,0.12); border:1px solid rgba(255,92,92,0.3); color:#ffb3b3; font-size:13px; padding:10px 12px; border-radius:var(--radius-s); margin-bottom:16px; display:none;}
+
+  /* ---------- APP SHELL ---------- */
+  #app{display:none; min-height:100vh;}
+  #app.active{display:flex;}
+  .sidebar{
+    width:248px; flex-shrink:0; background:var(--bg-panel); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; height:100vh; position:sticky; top:0;
+  }
+  .sb-brand{display:flex; align-items:center; gap:10px; padding:22px 20px 18px;}
+  .sb-brand .mark{width:32px; height:32px; border-radius:9px; background:linear-gradient(135deg,var(--teal),var(--blue)); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;}
+  .sb-brand .name{font-size:17px; font-weight:700; letter-spacing:-0.02em;}
+  .sb-brand .name span{color:var(--teal);}
+  .sb-nav{flex:1; overflow-y:auto; padding:6px 12px;}
+  .sb-section-label{font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-dim); padding:14px 10px 6px; font-weight:600;}
+  .sb-item{
+    display:flex; align-items:center; gap:11px; padding:9px 10px; border-radius:var(--radius-s);
+    color:var(--text-muted); text-decoration:none; font-size:14px; font-weight:500; margin-bottom:2px;
+    border:none; background:transparent; width:100%; text-align:left; transition:background .12s, color .12s;
+  }
+  .sb-item:hover{background:var(--bg-card); color:var(--text-primary);}
+  .sb-item.active{background:var(--teal-dim); color:var(--teal);}
+  .sb-item .ic{width:18px; text-align:center; font-size:15px; flex-shrink:0;}
+  .sb-foot{padding:14px 16px; border-top:1px solid var(--line);}
+  .sb-user{display:flex; align-items:center; gap:10px; padding:8px; border-radius:var(--radius-s);}
+  .sb-avatar{width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--coral),var(--gold)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#2b1a10; flex-shrink:0;}
+  .sb-user-name{font-size:13.5px; font-weight:600; line-height:1.2;}
+  .sb-user-role{font-size:11.5px; color:var(--text-dim);}
+  .sb-logout{width:100%; margin-top:10px; font-size:12.5px; color:var(--text-dim); background:none; border:none; text-align:left; padding:6px 8px;}
+  .sb-logout:hover{color:var(--coral);}
+
+  .main{flex:1; min-width:0; height:100vh; overflow-y:auto;}
+  .topbar{
+    position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between;
+    padding:18px 32px; background:rgba(13,31,26,0.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--line);
+  }
+  .topbar-title{font-size:20px; font-weight:700;}
+  .topbar-sub{font-size:12.5px; color:var(--text-dim); margin-top:2px;}
+  .topbar-right{display:flex; align-items:center; gap:14px;}
+  .streak-pill{display:flex; align-items:center; gap:6px; background:var(--gold-dim); color:var(--gold); padding:7px 12px; border-radius:20px; font-size:13px; font-weight:700;}
+  .content{padding:28px 32px 60px;}
+  .view{display:none;}
+  .view.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .grid{display:grid; gap:16px;}
+  .grid-4{grid-template-columns:repeat(4,1fr);}
+  .grid-3{grid-template-columns:repeat(3,1fr);}
+  .grid-2{grid-template-columns:repeat(2,1fr);}
+  @media(max-width:1100px){.grid-4{grid-template-columns:repeat(2,1fr);} .grid-3{grid-template-columns:repeat(2,1fr);}}
+
+  .card{background:var(--bg-panel); border:1px solid var(--line); border-radius:var(--radius-m); padding:20px;}
+  .card-title{font-size:13.5px; font-weight:600; color:var(--text-muted); margin-bottom:4px;}
+  .card-hd{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+  .card-hd h3{font-size:15.5px; font-weight:700;}
+
+  .stat-card{position:relative; overflow:hidden;}
+  .stat-icon{width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; margin-bottom:14px;}
+  .stat-value{font-size:26px; font-weight:700; font-family:'Space Grotesk',sans-serif; letter-spacing:-0.01em;}
+  .stat-label{font-size:12.5px; color:var(--text-dim); margin-top:2px;}
+  .stat-delta{font-size:12px; font-weight:600; margin-top:10px; display:inline-flex; align-items:center; gap:4px;}
+  .up{color:var(--teal);} .down{color:var(--coral);}
+
+  .progress-track{height:8px; background:var(--bg-deep); border-radius:6px; overflow:hidden; margin-top:10px;}
+  .progress-fill{height:100%; border-radius:6px; transition:width .4s ease;}
+
+  .btn-icon{width:34px; height:34px; border-radius:9px; background:var(--bg-card); border:1px solid var(--line); color:var(--text-muted); display:flex; align-items:center; justify-content:center; font-size:15px;}
+  .btn-icon:hover{color:var(--text-primary); border-color:var(--teal);}
+
+  .list-row{display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-bottom:1px solid var(--line);}
+  .list-row:last-child{border-bottom:none;}
+  .list-left{display:flex; align-items:center; gap:12px;}
+  .list-ic{width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;}
+  .list-name{font-size:14px; font-weight:600;}
+  .list-sub{font-size:12px; color:var(--text-dim);}
+  .list-val{font-size:14px; font-weight:700;}
+  .chip{font-size:11px; font-weight:600; padding:3px 9px; border-radius:12px; background:var(--bg-card); color:var(--text-muted);}
+
+  .inline-form{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;}
+  .inline-form .field{margin-bottom:0; min-width:130px; flex:1;}
+
+  .empty{text-align:center; padding:40px 20px; color:var(--text-dim);}
+  .empty .e-ic{font-size:32px; margin-bottom:10px;}
+  .empty .e-t{font-size:14px; font-weight:600; color:var(--text-muted); margin-bottom:4px;}
+  .empty .e-s{font-size:12.5px;}
+
+  .tag-btn{padding:8px 14px; border-radius:20px; border:1px solid var(--line); background:var(--bg-card); color:var(--text-muted); font-size:13px; font-weight:600;}
+  .tag-btn.active{background:var(--teal-dim); border-color:var(--teal); color:var(--teal);}
+
+  .ai-msg{max-width:82%; padding:12px 15px; border-radius:14px; font-size:14px; line-height:1.55; margin-bottom:10px; white-space:pre-wrap;}
+  .ai-msg.user{background:var(--teal-dim); color:var(--text-primary); margin-left:auto; border-bottom-right-radius:4px;}
+  .ai-msg.bot{background:var(--bg-card); color:var(--text-primary); margin-right:auto; border-bottom-left-radius:4px; border:1px solid var(--line);}
+  .ai-chat-box{height:380px; overflow-y:auto; padding:6px; display:flex; flex-direction:column;}
+  .ai-input-row{display:flex; gap:10px; margin-top:14px;}
+  .ai-input-row input{flex:1; padding:12px 14px; background:var(--bg-deep); border:1px solid var(--line); border-radius:var(--radius-s); color:var(--text-primary); outline:none;}
+  .ai-input-row input:focus{border-color:var(--violet);}
+  .ai-typing{display:flex; gap:4px; padding:12px 15px;}
+  .ai-typing span{width:6px; height:6px; border-radius:50%; background:var(--text-dim); animation:blink 1.2s infinite;}
+  .ai-typing span:nth-child(2){animation-delay:.2s;} .ai-typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.3;} 40%{opacity:1;}}
+
+  .badge-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:14px;}
+  .badge{background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius-m); padding:18px 14px; text-align:center; opacity:.4;}
+  .badge.unlocked{opacity:1; border-color:var(--gold); box-shadow:0 0 0 1px rgba(242,184,75,0.15) inset;}
+  .badge .b-ic{font-size:28px; margin-bottom:8px;}
+  .badge .b-name{font-size:12.5px; font-weight:700;}
+  .badge .b-desc{font-size:11px; color:var(--text-dim); margin-top:3px;}
+
+  .toast{position:fixed; bottom:24px; right:24px; background:var(--bg-card); border:1px solid var(--teal); color:var(--text-primary); padding:13px 18px; border-radius:var(--radius-s); font-size:13.5px; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,0.35); z-index:100; opacity:0; transform:translateY(10px); transition:all .25s;}
+  .toast.show{opacity:1; transform:translateY(0);}
+
+  .modal-bg{position:fixed; inset:0; background:rgba(6,14,11,0.7); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; z-index:50; padding:20px;}
+  .modal-bg.show{display:flex;}
+  .modal{background:var(--bg-panel); border:1px solid var(--line); border-radius:var(--radius-l); padding:26px; width:100%; max-width:420px; max-height:86vh; overflow-y:auto;}
+  .modal h3{font-size:17px; margin-bottom:18px;}
+
+  .mini-table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  .mini-table th{text-align:left; color:var(--text-dim); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; padding:0 12px 10px 0;}
+  .mini-table td{padding:10px 12px 10px 0; border-top:1px solid var(--line);}
+
+  .sel-btn{display:flex; align-items:center; justify-content:center; gap:6px; padding:10px; border-radius:var(--radius-s); border:1px solid var(--line); background:var(--bg-card); color:var(--text-muted); font-size:13px; font-weight:600;}
+  .sel-btn.active{border-color:var(--blue); color:var(--blue); background:var(--blue-dim);}
+
+  .water-cup{width:44px; height:56px; border:2.5px solid var(--blue); border-top:none; border-radius:0 0 10px 10px; position:relative; cursor:pointer; background:var(--bg-deep); overflow:hidden; transition:transform .12s;}
+  .water-cup:hover{transform:translateY(-2px);}
+  .water-cup .fill{position:absolute; bottom:0; left:0; right:0; background:linear-gradient(180deg,var(--blue),#2A6FBF); transition:height .3s;}
+
+  #adminOnly{display:none;}
+  .role-admin #adminOnly{display:flex;}
+
+  @media(max-width:900px){
+    .sidebar{position:fixed; left:-260px; z-index:60; transition:left .2s; box-shadow:20px 0 40px rgba(0,0,0,0.4);}
+    .sidebar.open{left:0;}
+    .content{padding:20px 16px 60px;}
+    .topbar{padding:14px 16px;}
+    .grid-4,.grid-3,.grid-2{grid-template-columns:1fr 1fr;}
+    #menuBtn{display:flex !important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= AUTH ================= -->
+<div id="authScreen">
+  <div class="auth-wrap">
+    <div class="auth-brand"><div class="mark">🫀</div><div class="name">Heal<span>Karo</span>AI</div></div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Log in</button>
+        <button class="auth-tab" id="tabSignup" onclick="switchAuthTab('signup')">Sign up</button>
+      </div>
+      <div class="auth-error" id="authError"></div>
+
+      <div id="loginForm">
+        <div class="field"><label>Username</label><input id="loginUser" placeholder="e.g. rahul_k"></div>
+        <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="••••••••"></div>
+        <button class="btn btn-primary" onclick="doLogin()">Log in</button>
+        <div class="auth-note">Demo tip: try <b>admin</b> / <b>admin123</b> for the admin dashboard.</div>
+      </div>
+
+      <div id="signupForm" style="display:none;">
+        <div class="field"><label>Full name</label><input id="suName" placeholder="Your name"></div>
+        <div class="field"><label>Username</label><input id="suUser" placeholder="Choose a username"></div>
+        <div class="auth-row2">
+          <div class="field"><label>Age</label><input id="suAge" type="number" placeholder="25"></div>
+          <div class="field"><label>Gender</label>
+            <select id="suGender"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+          </div>
+        </div>
+        <div class="auth-row2">
+          <div class="field"><label>Height (cm)</label><input id="suHeight" type="number" placeholder="170"></div>
+          <div class="field"><label>Weight (kg)</label><input id="suWeight" type="number" placeholder="70"></div>
+        </div>
+        <div class="field"><label>Password</label><input id="suPass" type="password" placeholder="••••••••"></div>
+        <button class="btn btn-primary" onclick="doSignup()">Create account</button>
+      </div>
+    </div>
+    <div class="auth-note">Your data is stored securely to your account and never shared.</div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand"><div class="mark">🫀</div><div class="name">Heal<span>Karo</span>AI</div></div>
+    <nav class="sb-nav" id="sbNav">
+      <button class="sb-item active" data-view="dashboard" onclick="nav('dashboard')"><span class="ic">📊</span>Dashboard</button>
+      <div class="sb-section-label">Track</div>
+      <button class="sb-item" data-view="calorie" onclick="nav('calorie')"><span class="ic">🔥</span>Calorie Calculator</button>
+      <button class="sb-item" data-view="food" onclick="nav('food')"><span class="ic">🍎</span>Food Tracker</button>
+      <button class="sb-item" data-view="water" onclick="nav('water')"><span class="ic">💧</span>Water Tracker</button>
+      <button class="sb-item" data-view="weight" onclick="nav('weight')"><span class="ic">⚖️</span>Weight & Fat</button>
+      <button class="sb-item" data-view="exercise" onclick="nav('exercise')"><span class="ic">🏃</span>Exercise System</button>
+      <button class="sb-item" data-view="energy" onclick="nav('energy')"><span class="ic">⚡</span>Energy Workout</button>
+      <button class="sb-item" data-view="sleep" onclick="nav('sleep')"><span class="ic">😴</span>Sleep Tracker</button>
+      <button class="sb-item" data-view="spo2" onclick="nav('spo2')"><span class="ic">🫁</span>SpO₂ Tracker</button>
+      <div class="sb-section-label">Progress</div>
+      <button class="sb-item" data-view="analytics" onclick="nav('analytics')"><span class="ic">📈</span>Analytics</button>
+      <button class="sb-item" data-view="goals" onclick="nav('goals')"><span class="ic">🎯</span>Goals</button>
+      <button class="sb-item" data-view="streaks" onclick="nav('streaks')"><span class="ic">🏆</span>Streaks & Achievements</button>
+      <div class="sb-section-label">AI Coach</div>
+      <button class="sb-item" data-view="aidiet" onclick="nav('aidiet')"><span class="ic">🤖</span>AI Diet Assistant</button>
+      <button class="sb-item" data-view="aiworkout" onclick="nav('aiworkout')"><span class="ic">🤖</span>AI Workout Assistant</button>
+      <button class="sb-item" data-view="aireport" onclick="nav('aireport')"><span class="ic">📋</span>AI Weekly Report</button>
+      <div class="sb-section-label" id="adminLabel" style="display:none;">Admin</div>
+      <button class="sb-item" id="adminOnly" data-view="admin" onclick="nav('admin')" style="display:none;"><span class="ic">🛡️</span>Admin Dashboard</button>
+    </nav>
+    <div class="sb-foot">
+      <button class="sb-item" data-view="profile" onclick="nav('profile')"><span class="ic">👤</span>Profile</button>
+      <div class="sb-user" style="margin-top:6px;">
+        <div class="sb-avatar" id="avatarInit">U</div>
+        <div><div class="sb-user-name" id="sbUserName">User</div><div class="sb-user-role" id="sbUserRole">Member</div></div>
+      </div>
+      <button class="sb-logout" onclick="doLogout()">↩ Log out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button id="menuBtn" class="btn-icon" style="display:none;" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+        <div>
+          <div class="topbar-title" id="viewTitle">Dashboard</div>
+          <div class="topbar-sub" id="viewSub">Welcome back</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="streak-pill">🔥 <span id="topStreak">0</span> day streak</div>
+      </div>
+    </div>
+    <div class="content" id="content">
+      <!-- views injected here -->
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>
+
+<script>
+/* ============================================================
+   HealKaroAI — client-side app. Data persisted via window.storage
+   (per real Claude.ai account). App-level "username" is a demo
+   auth layer; all data is namespaced by it under the hood.
+   ============================================================ */
+
+let CURRENT = null;      // {username, name, role}
+let DATA = null;         // full user data object cached in memory
+let charts = {};
+
+const todayStr = () => new Date().toISOString().slice(0,10);
+const daysAgo = (n) => { const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); };
+const fmtDate = (s) => new Date(s+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',month:'short',day:'numeric'});
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function openModal(html){ document.getElementById('modalBody').innerHTML = html; document.getElementById('modalBg').classList.add('show'); }
+function closeModal(){ document.getElementById('modalBg').classList.remove('show'); }
+document.getElementById('modalBg').addEventListener('click', e=>{ if(e.target.id==='modalBg') closeModal(); });
+
+/* ---------------- STORAGE HELPERS ---------------- */
+async function sGet(key){ try{ const r = await window.storage.get(key,false); return r?JSON.parse(r.value):null; }catch(e){ return null; } }
+async function sSet(key,val){ try{ await window.storage.set(key, JSON.stringify(val), false); }catch(e){ console.error(e); } }
+
+function emptyUserData(profile){
+  return {
+    profile, // {name,username,age,gender,height,weight,role,createdAt}
+    goals: { calorieGoal: 2200, waterGoal: 2500, weightGoal: profile.weight, proteinGoal: 90, stepsGoal: 8000 },
+    logs: {}, // date -> {food:[], waterMl:0, exercises:[], sleep:null, spo2:null, weight:null, bodyfat:null}
+    streak: { current:0, longest:0, lastDate:null },
+    achievements: [],
+    aiChats: { diet: [], workout: [] },
+    weeklyReports: []
+  };
+}
+function getLog(date){
+  if(!DATA.logs[date]) DATA.logs[date] = {food:[], waterMl:0, exercises:[], sleep:null, spo2:null, weight:null, bodyfat:null};
+  return DATA.logs[date];
+}
+async function saveData(){ await sSet('healkaro_user_'+CURRENT.username, DATA); }
+
+/* ---------------- AUTH ---------------- */
+function switchAuthTab(tab){
+  document.getElementById('tabLogin').classList.toggle('active', tab==='login');
+  document.getElementById('tabSignup').classList.toggle('active', tab==='signup');
+  document.getElementById('loginForm').style.display = tab==='login'?'block':'none';
+  document.getElementById('signupForm').style.display = tab==='signup'?'block':'none';
+  document.getElementById('authError').style.display = 'none';
+}
+function showAuthError(msg){ const e=document.getElementById('authError'); e.textContent=msg; e.style.display='block'; }
+
+async function doSignup(){
+  const name = document.getElementById('suName').value.trim();
+  const username = document.getElementById('suUser').value.trim().toLowerCase();
+  const age = +document.getElementById('suAge').value || 25;
+  const gender = document.getElementById('suGender').value;
+  const height = +document.getElementById('suHeight').value || 170;
+  const weight = +document.getElementById('suWeight').value || 70;
+  const pass = document.getElementById('suPass').value;
+  if(!name || !username || !pass){ showAuthError('Please fill in name, username and password.'); return; }
+
+  let registry = await sGet('healkaro_registry') || {};
+  if(registry[username]){ showAuthError('That username is already taken.'); return; }
+
+  registry[username] = { password: pass, role: username==='admin' ? 'admin':'member', name };
+  await sSet('healkaro_registry', registry);
+
+  const profile = { name, username, age, gender, height, weight, role: registry[username].role, createdAt: todayStr() };
+  const data = emptyUserData(profile);
+  await sSet('healkaro_user_'+username, data);
+  toast('Account created — welcome to HealKaroAI!');
+  await loginAs(username, registry[username].role, name);
+}
+
+async function doLogin(){
+  const username = document.getElementById('loginUser').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value;
+  let registry = await sGet('healkaro_registry') || {};
+
+  if(username==='admin' && !registry['admin']){
+    registry['admin'] = { password:'admin123', role:'admin', name:'Admin' };
+    await sSet('healkaro_registry', registry);
+    const data = emptyUserData({name:'Admin', username:'admin', age:30, gender:'other', height:170, weight:70, role:'admin', createdAt:todayStr()});
+    await sSet('healkaro_user_admin', data);
+  }
+  registry = await sGet('healkaro_registry') || {};
+  const rec = registry[username];
+  if(!rec || rec.password !== pass){ showAuthError('Invalid username or password.'); return; }
+  await loginAs(username, rec.role, rec.name);
+}
+
+async function loginAs(username, role, name){
+  CURRENT = { username, role, name };
+  DATA = await sGet('healkaro_user_'+username);
+  if(!DATA) DATA = emptyUserData({name,username,age:25,gender:'other',height:170,weight:70,role,createdAt:todayStr()});
+  await sSet('healkaro_session', {username});
+  updateStreakOnLogin();
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('app').classList.add('active');
+  document.body.classList.toggle('role-admin', role==='admin');
+  document.getElementById('avatarInit').textContent = (DATA.profile.name||username)[0].toUpperCase();
+  document.getElementById('sbUserName').textContent = DATA.profile.name || username;
+  document.getElementById('sbUserRole').textContent = role==='admin' ? 'Administrator' : 'Member';
+  nav('dashboard');
+}
+
+async function doLogout(){
+  await sSet('healkaro_session', null);
+  CURRENT = null; DATA = null;
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('authScreen').style.display='flex';
+  document.getElementById('loginUser').value=''; document.getElementById('loginPass').value='';
+}
+
+function updateStreakOnLogin(){
+  const t = todayStr();
+  const y = daysAgo(1);
+  if(DATA.streak.lastDate === t) return;
+  if(DATA.streak.lastDate === y){ DATA.streak.current += 1; }
+  else if(DATA.streak.lastDate !== t){ DATA.streak.current = 1; }
+  DATA.streak.longest = Math.max(DATA.streak.longest, DATA.streak.current);
+  DATA.streak.lastDate = t;
+  saveData();
+}
+
+async function tryRestoreSession(){
+  const s = await sGet('healkaro_session');
+  if(s && s.username){
+    const registry = await sGet('healkaro_registry') || {};
+    const rec = registry[s.username];
+    if(rec){ await loginAs(s.username, rec.role, rec.name); return; }
+  }
+  document.getElementById('authScreen').style.display='flex';
+}
+
+/* ---------------- NAV / ROUTER ---------------- */
+const VIEW_META = {
+  dashboard:{title:'Dashboard', sub:'Your health, at a glance'},
+  calorie:{title:'Calorie Calculator', sub:'Know your daily energy needs'},
+  food:{title:'Food & Nutrition Tracker', sub:'Log meals, hit your macros'},
+  water:{title:'Water Tracker', sub:'Stay hydrated through the day'},
+  weight:{title:'Weight & Fat Progress', sub:'Track the trend, not the day'},
+  exercise:{title:'Exercise System', sub:'Log workouts and sets'},
+  energy:{title:'Energy Workout', sub:'Quick high-intensity routines'},
+  sleep:{title:'Sleep Tracker', sub:'Recovery is part of the plan'},
+  spo2:{title:'SpO₂ Tracker', sub:'Monitor your blood oxygen'},
+  analytics:{title:'Analytics', sub:'Trends across everything you log'},
+  goals:{title:'Goals', sub:'Set targets, track the gap'},
+  streaks:{title:'Streaks & Achievements', sub:'Consistency, rewarded'},
+  aidiet:{title:'AI Diet Assistant', sub:'Personalized nutrition guidance'},
+  aiworkout:{title:'AI Workout Assistant', sub:'Personalized training guidance'},
+  aireport:{title:'AI Weekly Report', sub:'Your week, summarized by AI'},
+  admin:{title:'Admin Dashboard', sub:'Platform overview'},
+  profile:{title:'Profile', sub:'Your details and preferences'}
+};
+
+function nav(view){
+  document.querySelectorAll('.sb-item').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
+  document.getElementById('viewTitle').textContent = VIEW_META[view].title;
+  document.getElementById('viewSub').textContent = VIEW_META[view].sub;
+  document.getElementById('topStreak').textContent = DATA.streak.current;
+  document.getElementById('sidebar').classList.remove('open');
+  const renderer = RENDER[view];
+  document.getElementById('content').innerHTML = '<div style="opacity:.5; padding:40px; text-align:center;">Loading…</div>';
+  setTimeout(()=>{ document.getElementById('content').innerHTML = renderer(); afterRender(view); }, 10);
+}
+
+function afterRender(view){
+  if(view==='weight') drawWeightChart();
+  if(view==='analytics') drawAnalyticsCharts();
+  if(view==='dashboard') drawDashSpark();
+  if(view==='aidiet') scrollChat('dietChat');
+  if(view==='aiworkout') scrollChat('workoutChat');
+}
+function scrollChat(id){ const el=document.getElementById(id); if(el) el.scrollTop = el.scrollHeight; }
+
+/* ---------------- shared calc helpers ---------------- */
+function bmr(p){
+  // Mifflin-St Jeor
+  const s = p.gender==='male' ? 5 : (p.gender==='female' ? -161 : -78);
+  return Math.round(10*p.weight + 6.25*p.height - 5*p.age + s);
+}
+function tdee(p, activity){
+  const mult = {sedentary:1.2, light:1.375, moderate:1.55, active:1.725, athlete:1.9}[activity||'moderate'];
+  return Math.round(bmr(p)*mult);
+}
+function last7Dates(){ return [6,5,4,3,2,1,0].map(daysAgo); }
+function sumMacro(dateArr, key){
+  return dateArr.reduce((sum,d)=>{
+    const log = DATA.logs[d]; if(!log) return sum;
+    return sum + log.food.reduce((s,f)=>s+(f[key]||0),0);
+  },0);
+}
+
+/* ============================================================
+   RENDERERS
+   ============================================================ */
+const RENDER = {};
+
+/* ---- DASHBOARD ---- */
+RENDER.dashboard = function(){
+  const t = todayStr();
+  const log = getLog(t);
+  const calToday = log.food.reduce((s,f)=>s+(f.cal||0),0);
+  const waterPct = Math.min(100, Math.round((log.waterMl/DATA.goals.waterGoal)*100));
+  const calPct = Math.min(100, Math.round((calToday/DATA.goals.calorieGoal)*100));
+  const lastWeight = latestWeight();
+  const exToday = log.exercises.length;
+
+  return `
+  <div class="grid grid-4">
+    ${statCard('🔥','var(--coral)','var(--coral-dim)', calToday+' kcal', 'Calories today', calPct+'% of '+DATA.goals.calorieGoal, calPct)}
+    ${statCard('💧','var(--blue)','var(--blue-dim)', (log.waterMl/1000).toFixed(1)+' L', 'Water today', waterPct+'% of '+(DATA.goals.waterGoal/1000)+'L', waterPct)}
+    ${statCard('⚖️','var(--teal)','var(--teal-dim)', lastWeight?lastWeight+' kg':'—', 'Latest weight', DATA.goals.weightGoal?('Goal: '+DATA.goals.weightGoal+' kg'):'Set a goal', null)}
+    ${statCard('🏃','var(--gold)','var(--gold-dim)', exToday, 'Workouts today', exToday? 'Logged ✓' : 'Nothing logged yet', null)}
+  </div>
+
+  <div class="grid grid-2" style="margin-top:16px;">
+    <div class="card">
+      <div class="card-hd"><h3>This week</h3><span class="chip">Last 7 days</span></div>
+      <canvas id="dashSpark" height="140"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h3>Today's log</h3><button class="btn-icon" onclick="nav('food')">＋</button></div>
+      ${log.food.length===0 ? emptyState('🍽️','No meals logged yet','Head to Food Tracker to add your first meal') :
+        log.food.slice(-4).reverse().map(f=>listRow('🍽️','var(--coral-dim)','var(--coral)', f.name, f.cal+' kcal', f.time)).join('')}
+    </div>
+  </div>
+
+  <div class="grid grid-3" style="margin-top:16px;">
+    <div class="card">
+      <div class="card-hd"><h3>😴 Sleep</h3></div>
+      <div class="stat-value">${log.sleep? log.sleep.hours+'h' : '—'}</div>
+      <div class="stat-label">${log.sleep? 'Quality: '+log.sleep.quality : 'Not logged today'}</div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:14px; width:100%;" onclick="nav('sleep')">Log sleep</button>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h3>🫁 SpO₂</h3></div>
+      <div class="stat-value">${log.spo2? log.spo2+'%' : '—'}</div>
+      <div class="stat-label">${log.spo2? (log.spo2>=95?'Normal range':'Below normal — consider rest'): 'Not logged today'}</div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:14px; width:100%;" onclick="nav('spo2')">Log reading</button>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h3>🏆 Streak</h3></div>
+      <div class="stat-value">${DATA.streak.current} days</div>
+      <div class="stat-label">Longest: ${DATA.streak.longest} days</div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:14px; width:100%;" onclick="nav('streaks')">View achievements</button>
+    </div>
+  </div>`;
+};
+
+function statCard(icon,color,dim,value,label,delta,pct){
+  return `<div class="card stat-card">
+    <div class="stat-icon" style="background:${dim}; color:${color};">${icon}</div>
+    <div class="stat-value">${value}</div>
+    <div class="stat-label">${label}</div>
+    ${delta? `<div class="stat-delta" style="color:${color};">${delta}</div>`:''}
+    ${pct!==null&&pct!==undefined? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${color};"></div></div>`:''}
+  </div>`;
+}
+function listRow(icon,dim,color,name,val,sub){
+  return `<div class="list-row"><div class="list-left"><div class="list-ic" style="background:${dim}; color:${color};">${icon}</div>
+    <div><div class="list-name">${name}</div>${sub?`<div class="list-sub">${sub}</div>`:''}</div></div><div class="list-val">${val}</div></div>`;
+}
+function emptyState(icon,title,sub){
+  return `<div class="empty"><div class="e-ic">${icon}</div><div class="e-t">${title}</div><div class="e-s">${sub}</div></div>`;
+}
+function latestWeight(){
+  const dates = Object.keys(DATA.logs).sort();
+  for(let i=dates.length-1;i>=0;i--){ if(DATA.logs[dates[i]].weight) return DATA.logs[dates[i]].weight; }
+  return DATA.profile.weight || null;
+}
+
+function drawDashSpark(){
+  const ctx = document.getElementById('dashSpark'); if(!ctx) return;
+  const dates = last7Dates();
+  const cals = dates.map(d=> (DATA.logs[d]?.food||[]).reduce((s,f)=>s+(f.cal||0),0));
+  if(charts.dash) charts.dash.destroy();
+  charts.dash = new Chart(ctx, {type:'bar', data:{labels:dates.map(d=>fmtDate(d).split(',')[0]), datasets:[{data:cals, backgroundColor:'#FF6B4A', borderRadius:6, maxBarThickness:28}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}, ticks:{color:'#8FAC9F'}}, y:{grid:{color:'#25493C'}, ticks:{color:'#8FAC9F'}}}}});
+}
+
+/* ---- CALORIE CALCULATOR ---- */
+RENDER.calorie = function(){
+  const p = DATA.profile;
+  return `
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-hd"><h3>Your details</h3></div>
+      <div class="inline-form" style="flex-direction:column; align-items:stretch;">
+        <div class="field"><label>Age</label><input id="calAge" type="number" value="${p.age}"></div>
+        <div class="field"><label>Gender</label><select id="calGender"><option value="male" ${p.gender==='male'?'selected':''}>Male</option><option value="female" ${p.gender==='female'?'selected':''}>Female</option><option value="other" ${p.gender==='other'?'selected':''}>Other</option></select></div>
+        <div class="field"><label>Height (cm)</label><input id="calHeight" type="number" value="${p.height}"></div>
+        <div class="field"><label>Weight (kg)</label><input id="calWeight" type="number" value="${p.weight}"></div>
+        <div class="field"><label>Activity level</label>
+          <select id="calActivity">
+            <option value="sedentary">Sedentary (little/no exercise)</option>
+            <option value="light">Light (1-3 days/week)</option>
+            <option value="moderate" selected>Moderate (3-5 days/week)</option>
+            <option value="active">Active (6-7 days/week)</option>
+            <option value="athlete">Athlete (2x/day)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="calcCalories()">Calculate</button>
+      </div>
+    </div>
+    <div class="card" id="calResult">
+      <div class="card-hd"><h3>Results</h3></div>
+      ${emptyState('🔥','Fill in your details','Then hit calculate to see your BMR & daily calorie needs')}
+    </div>
+  </div>`;
+};
+function calcCalories(){
+  const p = {
+    age:+document.getElementById('calAge').value,
+    gender:document.getElementById('calGender').value,
+    height:+document.getElementById('calHeight').value,
+    weight:+document.getElementById('calWeight').value
+  };
+  const activity = document.getElementById('calActivity').value;
+  const b = bmr(p), td = tdee(p, activity);
+  document.getElementById('calResult').innerHTML = `
+    <div class="card-hd"><h3>Results</h3></div>
+    <div class="stat-value">${b} kcal</div><div class="stat-label">Basal Metabolic Rate (BMR)</div>
+    <div style="height:16px;"></div>
+    <div class="stat-value" style="color:var(--coral);">${td} kcal</div><div class="stat-label">Maintenance calories (TDEE)</div>
+    <div style="height:16px;"></div>
+    <div class="grid grid-3" style="gap:10px;">
+      ${miniGoalCard('Lose', Math.round(td*0.8), 'var(--coral)')}
+      ${miniGoalCard('Maintain', td, 'var(--teal)')}
+      ${miniGoalCard('Gain', Math.round(td*1.15), 'var(--gold)')}
+    </div>
+    <button class="btn btn-ghost btn-sm" style="width:100%; margin-top:16px;" onclick="setCalorieGoal(${td})">Set ${td} kcal as my daily goal</button>`;
+}
+function miniGoalCard(label,val,color){
+  return `<div style="background:var(--bg-card); border-radius:10px; padding:12px; text-align:center;"><div style="font-size:11px; color:var(--text-dim); font-weight:600;">${label}</div><div style="font-weight:700; color:${color}; font-size:15px; margin-top:4px;">${val}</div></div>`;
+}
+async function setCalorieGoal(v){ DATA.goals.calorieGoal = v; await saveData(); toast('Calorie goal updated to '+v+' kcal'); }
+
+/* ---- FOOD TRACKER ---- */
+RENDER.food = function(){
+  const t = todayStr(); const log = getLog(t);
+  const totalCal = log.food.reduce((s,f)=>s+(f.cal||0),0);
+  const totalP = log.food.reduce((s,f)=>s+(f.protein||0),0);
+  const totalC = log.food.reduce((s,f)=>s+(f.carbs||0),0);
+  const totalF = log.food.reduce((s,f)=>s+(f.fat||0),0);
+  return `
+  <div class="grid grid-4">
+    ${statCard('🔥','var(--coral)','var(--coral-dim)', totalCal+' / '+DATA.goals.calorieGoal, 'kcal today', null, Math.min(100,Math.round(totalCal/DATA.goals.calorieGoal*100)))}
+    ${statCard('🥩','var(--gold)','var(--gold-dim)', totalP+'g', 'Protein', null)}
+    ${statCard('🍞','var(--blue)','var(--blue-dim)', totalC+'g', 'Carbs', null)}
+    ${statCard('🥑','var(--teal)','var(--teal-dim)', totalF+'g', 'Fat', null)}
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-hd"><h3>Add a meal</h3></div>
+    <div class="inline-form">
+      <div class="field"><label>Food name</label><input id="fName" placeholder="e.g. Paneer wrap"></div>
+      <div class="field" style="max-width:100px;"><label>Cal</label><input id="fCal" type="number" placeholder="350"></div>
+      <div class="field" style="max-width:100px;"><label>Protein g</label><input id="fP" type="number" placeholder="20"></div>
+      <div class="field" style="max-width:100px;"><label>Carbs g</label><input id="fC" type="number" placeholder="30"></div>
+      <div class="field" style="max-width:100px;"><label>Fat g</label><input id="fF" type="number" placeholder="12"></div>
+      <button class="btn btn-primary" onclick="addFood()">Add</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-hd"><h3>Today's meals</h3><span class="chip">${fmtDate(t)}</span></div>
+    <div id="foodList">${log.food.length===0? emptyState('🍽️','No meals yet','Add your first meal above') :
+      log.food.slice().reverse().map((f,i)=>listRowDelete(f, log.food.length-1-i)).join('')}</div>
+  </div>`;
+};
+function listRowDelete(f, idx){
+  return `<div class="list-row"><div class="list-left"><div class="list-ic" style="background:var(--coral-dim); color:var(--coral);">🍽️</div>
+    <div><div class="list-name">${f.name}</div><div class="list-sub">${f.protein||0}g P · ${f.carbs||0}g C · ${f.fat||0}g F</div></div></div>
+    <div style="display:flex; align-items:center; gap:10px;"><div class="list-val">${f.cal} kcal</div><button class="btn-icon" style="width:28px;height:28px;font-size:12px;" onclick="delFood(${idx})">✕</button></div></div>`;
+}
+async function addFood(){
+  const name = document.getElementById('fName').value.trim();
+  const cal = +document.getElementById('fCal').value;
+  if(!name || !cal){ toast('Add a name and calorie value'); return; }
+  const log = getLog(todayStr());
+  log.food.push({name, cal, protein:+document.getElementById('fP').value||0, carbs:+document.getElementById('fC').value||0, fat:+document.getElementById('fF').value||0, time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})});
+  await saveData(); toast('Meal added'); nav('food');
+}
+async function delFood(idx){ getLog(todayStr()).food.splice(idx,1); await saveData(); nav('food'); }
+
+/* ---- WATER TRACKER ---- */
+RENDER.water = function(){
+  const t = todayStr(); const log = getLog(t);
+  const goal = DATA.goals.waterGoal;
+  const pct = Math.min(100, Math.round(log.waterMl/goal*100));
+  const cups = Math.ceil(goal/250);
+  const filled = Math.round(log.waterMl/250);
+  let cupHtml='';
+  for(let i=0;i<cups;i++){ cupHtml += `<div class="water-cup" onclick="setWater(${i+1})"><div class="fill" style="height:${i<filled?'100%':'0%'};"></div></div>`; }
+  return `
+  <div class="grid grid-2">
+    <div class="card" style="text-align:center;">
+      <div class="stat-value" style="font-size:40px;">${(log.waterMl/1000).toFixed(2)} L</div>
+      <div class="stat-label">of ${(goal/1000)} L goal (${pct}%)</div>
+      <div class="progress-track" style="height:12px;"><div class="progress-fill" style="width:${pct}%; background:var(--blue);"></div></div>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+        <button class="btn btn-ghost" onclick="addWater(250)">+250ml</button>
+        <button class="btn btn-ghost" onclick="addWater(500)">+500ml</button>
+        <button class="btn btn-ghost" onclick="addWater(-250)">-250ml</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h3>Tap cups to fill</h3><span class="chip">${filled}/${cups} cups</span></div>
+      <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; padding:10px 0;">${cupHtml}</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-hd"><h3>Daily goal</h3></div>
+    <div class="inline-form"><div class="field" style="max-width:160px;"><label>Goal (ml)</label><input id="waterGoalInput" type="number" value="${goal}"></div>
+    <button class="btn btn-primary" onclick="setWaterGoal()">Save</button></div>
+  </div>`;
+};
+async function addWater(ml){ const log = getLog(todayStr()); log.waterMl = Math.max(0, (log.waterMl||0)+ml); await saveData(); nav('water'); }
+async function setWater(cupIndex){ const log = getLog(todayStr()); log.waterMl = cupIndex*250; await saveData(); nav('water'); }
+async function setWaterGoal(){ DATA.goals.waterGoal = +document.getElementById('waterGoalInput').value || 2500; await saveData(); toast('Water goal updated'); nav('water'); }
+
+/* ---- WEIGHT / FAT ---- */
+RENDER.weight = function(){
+  const t = todayStr(); const log = getLog(t);
+  const dates = Object.keys(DATA.logs).filter(d=>DATA.logs[d].weight).sort();
+  const first = dates.length? DATA.logs[dates[0]].weight : DATA.profile.weight;
+  const last = latestWeight();
+  const change = dates.length>1 ? (last-first).toFixed(1) : 0;
+  const changeColor = change < 0 ? 'var(--teal)' : (change > 0 ? 'var(--coral)' : 'var(--text-muted)');
+  return `
+  <div class="grid grid-3">
+    ${statCard('⚖️','var(--teal)','var(--teal-dim)', last+' kg', 'Current weight', null)}
+    ${statCard('📉',changeColor,'var(--teal-dim)', (change>0?'+':'')+change+' kg', 'Change since start', null)}
+    ${statCard('🎯','var(--gold)','var(--gold-dim)', DATA.goals.weightGoal+' kg', 'Goal weight', null)}
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-hd"><h3>Trend</h3><span class="chip">All logged entries</span></div>
+    ${dates.length<2? emptyState('📈','Not enough data yet','Log your weight on at least 2 different days to see a trend'):'<canvas id="weightChart" height="90"></canvas>'}
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-hd"><h3>Log today's reading</h3></div>
+    <div class="inline-form">
+      <div class="field" style="max-width:140px;"><label>Weight (kg)</label><input id="wInput" type="number" step="0.1" value="${log.weight||''}"></div>
+      <div class="field" style="max-width:140px;"><label>Body fat % (optional)</label><input id="bfInput" type="number" step="0.1" value="${log.bodyfat||''}"></div>
+      <button class="btn btn-primary" onclick="logWeight()">Save</button>
+    </div>
+  </div>`;
+};
+async function logWeight(){
+  const w = +document.getElementById('wInput').value;
+  if(!w){ toast('Enter a weight value'); return; }
+  const log = getLog(todayStr());
+  log.weight = w; log.bodyfat = +document.getElementById('bfInput').value || log.bodyfat;
+  await saveData(); toast('Weight logged'); nav('weight');
+}
+function drawWeightChart(){
+  const ctx = document.getElementById('weightChart'); if(!ctx) return;
+  const dates = Object.keys(DATA.logs).filter(d=>DATA.logs[d].weight).sort();
+  if(charts.weight) charts.weight.destroy();
+  charts.weight = new Chart(ctx, {type:'line', data:{labels:dates.map(fmtDate), datasets:[{data:dates.map(d=>DATA.logs[d].weight), borderColor:'#2DD4A7', backgroundColor:'rgba(45,212,167,0.12)', fill:true, tension:.35, pointRadius:3}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}, ticks:{color:'#8FAC9F'}}, y:{grid:{color:'#25493C'}, ticks:{color:'#8FAC9F'}}}}});
+}
+
+/* ---- EXERCISE SYSTEM ---- */
+RENDER.exercise = function(){
+  const t = todayStr(); const log = getLog(t);
+  return `
+  <div class="card">
+    <div class="card-hd"><h3>Log an exercise</h3></div>
+    <div class="inline-form">
+      <div class="field"><label>Exercise</label><input id="exName" placeholder="e.g. Bench press"></div>
+      <div class="field" style="max-width:100px;"><label>Sets</label><input id="exSets" type="number" placeholder="3"></div>
+      <div class="field" style="max-width:100px;"><label>Reps</label><input id="exReps" type="number" placeholder="12"></div>
+      <div class="field" style="max-width:120px;"><label>Weight (kg)</label><input id="exWeight" type="number" placeholder="20"></div>
+      <div class="field" style="max-width:120px;"><label>Duration (min)</label><input id="exDur" type="number" placeholder="10"></div>
+      <button class="btn btn-primary" onclick="addExercise()">Add</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-hd"><h3>Today's session</h3><span class="chip">${log.exercises.length} exercises</span></div>
+    ${log.exercises.length===0? emptyState('🏃','No exercises logged','Add your first set above') :
+      `<table class="mini-table"><thead><tr><th>Exercise</th><th>Sets×Reps</th><th>Weight</th><th>Duration</th><th></th></tr></thead><tbody>
+      ${log.exercises.map((e,i)=>`<tr><td>${e.name}</td><td>${e.sets}×${e.reps}</td><td>${e.weight||'-'} kg</td><td>${e.dur||'-'} min</td><td><button class="btn-icon" style="width:26px;height:26px;font-size:11px;" onclick="delExercise(${i})">✕</button></td></tr>`).join('')}
+      </tbody></table>`}
+  </div>`;
+};
+async function addExercise(){
+  const name = document.getElementById('exName').value.trim();
+  if(!name){ toast('Enter an exercise name'); return; }
+  getLog(todayStr()).exercises.push({name, sets:+document.getElementById('exSets').value||0, reps:+document.getElementById('exReps').value||0, weight:+document.getElementById('exWeight').value||0, dur:+document.getElementById('exDur').value||0});
+  await saveData(); toast('Exercise logged'); nav('exercise');
+}
+async function delExercise(i){ getLog(todayStr()).exercises.splice(i,1); await saveData(); nav('exercise'); }
+
+/* ---- ENERGY WORKOUT (quick HIIT routines) ---- */
+const ENERGY_ROUTINES = [
+  {name:'Morning Ignite', mins:10, level:'Beginner', moves:['Jumping jacks – 45s','Bodyweight squats – 45s','Rest – 15s','Mountain climbers – 45s','Plank hold – 30s'], color:'var(--coral)'},
+  {name:'Midday Reset', mins:15, level:'Intermediate', moves:['Burpees – 40s','High knees – 40s','Push-ups – 40s','Rest – 20s','Lunges – 40s','Russian twists – 40s'], color:'var(--gold)'},
+  {name:'Evening Burn', mins:20, level:'Advanced', moves:['Jump squats – 45s','Plank shoulder taps – 45s','Sprint in place – 45s','Rest – 15s','Bicycle crunches – 45s','Burpee to jump – 45s'], color:'var(--violet)'}
+];
+RENDER.energy = function(){
+  return `<div class="grid grid-3">
+    ${ENERGY_ROUTINES.map((r,i)=>`
+    <div class="card">
+      <div class="card-hd"><h3>${r.name}</h3><span class="chip" style="color:${r.color};">${r.level}</span></div>
+      <div class="stat-label" style="margin-bottom:12px;">⏱ ${r.mins} min · no equipment</div>
+      ${r.moves.map(m=>`<div style="font-size:13px; color:var(--text-muted); padding:6px 0; border-bottom:1px solid var(--line);">${m}</div>`).join('')}
+      <button class="btn btn-primary" style="width:100%; margin-top:14px; background:${r.color}; color:#0D1F1A;" onclick="completeEnergy('${r.name}',${r.mins})">Mark complete</button>
+    </div>`).join('')}
+  </div>`;
+};
+async function completeEnergy(name,mins){
+  getLog(todayStr()).exercises.push({name:'Energy: '+name, sets:1, reps:1, weight:0, dur:mins});
+  await saveData(); toast(name+' logged — nice work!');
+}
+
+/* ---- SLEEP TRACKER ---- */
+RENDER.sleep = function(){
+  const t = todayStr(); const log = getLog(t);
+  const recent = last7Dates().map(d=>({d, s:DATA.logs[d]?.sleep}));
+  const avg = (recent.filter(r=>r.s).reduce((s,r)=>s+r.s.hours,0) / (recent.filter(r=>r.s).length||1)).toFixed(1);
+  return `
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-hd"><h3>Log last night's sleep</h3></div>
+      <div class="field"><label>Hours slept</label><input id="slHours" type="number" step="0.5" value="${log.sleep?.hours||''}"></div>
+      <div class="field"><label>Quality</label>
+        <div style="display:flex; gap:8px;">
+          ${['Poor','Fair','Good','Excellent'].map(q=>`<button class="sel-btn ${log.sleep?.quality===q?'active':''}" onclick="setSleepQuality('${q}')" id="q_${q}">${q}</button>`).join('')}
+        </div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:10px;" onclick="logSleep()">Save</button>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h3>Last 7 nights</h3><span class="chip">Avg ${avg}h</span></div>
+      ${recent.every(r=>!r.s)? emptyState('😴','No sleep data yet','Start logging to see your pattern') :
+        recent.map(r=>listRow('😴', r.s? 'var(--blue-dim)':'var(--bg-card)', r.s?'var(--blue)':'var(--text-dim)', fmtDate(r.d), r.s? r.s.hours+'h': '—', r.s?r.s.quality:'Not logged')).join('')}
+    </div>
+  </div>`;
+};
+let _tempQuality = null;
+function setSleepQuality(q){ _tempQuality=q; document.querySelectorAll('[id^="q_"]').forEach(b=>b.classList.remove('active')); document.getElementById('q_'+q).classList.add('active'); }
+async function logSleep(){
+  const hours = +document.getElementById('slHours').value;
+  if(!hours){ toast('Enter hours slept'); return; }
+  const log = getLog(todayStr());
+  log.sleep = {hours, quality:_tempQuality||log.sleep?.quality||'Good'};
+  await saveData(); toast('Sleep logged'); nav('sleep');
+}
+
+/* ---- SPO2 TRACKER ---- */
+RENDER.spo2 = function(){
+  const t = todayStr(); const log = getLog(t);
+  const recent = last7Dates().map(d=>({d, v:DATA.logs[d]?.spo2}));
+  return `
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-hd"><h3>Log SpO₂ reading</h3></div>
+      <div class="field"><label>Reading (%)</label><input id="spoInput" type="number" value="${log.spo2||''}" placeholder="97"></div>
+      <button class="btn btn-primary" onclick="logSpo2()">Save</button>
+      <div class="auth-note" style="text-align:left; margin-top:14px;">Normal resting SpO₂ is typically 95–100%. Readings persistently below 92% warrant medical attention — this tool is not a diagnostic device.</div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h3>Last 7 readings</h3></div>
+      ${recent.every(r=>!r.v)? emptyState('🫁','No readings yet','Log your first SpO₂ reading') :
+        recent.map(r=>listRow('🫁', r.v? (r.v>=95?'var(--teal-dim)':'var(--coral-dim)'):'var(--bg-card)', r.v?(r.v>=95?'var(--teal)':'var(--coral)'):'var(--text-dim)', fmtDate(r.d), r.v?r.v+'%':'—', r.v?(r.v>=95?'Normal':'Below normal'):'Not logged')).join('')}
+    </div>
+  </div>`;
+};
+async function logSpo2(){
+  const v = +document.getElementById('spoInput').value;
+  if(!v){ toast('Enter a reading'); return; }
+  getLog(todayStr()).spo2 = v; await saveData(); toast('SpO₂ logged'); nav('spo2');
+}
+
+/* ---- ANALYTICS ---- */
+RENDER.analytics = function(){
+  return `
+  <div class="grid grid-2">
+    <div class="card"><div class="card-hd"><h3>Calories — last 7 days</h3></div><canvas id="anaCal" height="110"></canvas></div>
+    <div class="card"><div class="card-hd"><h3>Water intake — last 7 days</h3></div><canvas id="anaWater" height="110"></canvas></div>
+  </div>
+  <div class="grid grid-2" style="margin-top:16px;">
+    <div class="card"><div class="card-hd"><h3>Sleep hours — last 7 days</h3></div><canvas id="anaSleep" height="110"></canvas></div>
+    <div class="card"><div class="card-hd"><h3>Macro split — last 7 days</h3></div><canvas id="anaMacro" height="110"></canvas></div>
+  </div>`;
+};
+function drawAnalyticsCharts(){
+  const dates = last7Dates(); const labels = dates.map(d=>fmtDate(d).split(',')[0]);
+  const opts = {plugins:{legend:{display:false}}, scales:{x:{grid:{display:false},ticks:{color:'#8FAC9F'}}, y:{grid:{color:'#25493C'},ticks:{color:'#8FAC9F'}}}};
+  ['anaCal','anaWater','anaSleep'].forEach(id=>{ if(charts[id]) charts[id].destroy(); });
+  charts.anaCal = new Chart(document.getElementById('anaCal'), {type:'bar', data:{labels, datasets:[{data:dates.map(d=>(DATA.logs[d]?.food||[]).reduce((s,f)=>s+(f.cal||0),0)), backgroundColor:'#FF6B4A', borderRadius:6}]}, options:opts});
+  charts.anaWater = new Chart(document.getElementById('anaWater'), {type:'bar', data:{labels, datasets:[{data:dates.map(d=>(DATA.logs[d]?.waterMl||0)/1000), backgroundColor:'#4FA8FF', borderRadius:6}]}, options:opts});
+  charts.anaSleep = new Chart(document.getElementById('anaSleep'), {type:'line', data:{labels, datasets:[{data:dates.map(d=>DATA.logs[d]?.sleep?.hours||0), borderColor:'#A78BFA', backgroundColor:'rgba(167,139,250,0.12)', fill:true, tension:.35}]}, options:opts});
+  const p = sumMacro(dates,'protein'), c = sumMacro(dates,'carbs'), f = sumMacro(dates,'fat');
+  if(charts.anaMacro) charts.anaMacro.destroy();
+  charts.anaMacro = new Chart(document.getElementById('anaMacro'), {type:'doughnut', data:{labels:['Protein','Carbs','Fat'], datasets:[{data:[p,c,f], backgroundColor:['#F2B84B','#4FA8FF','#2DD4A7'], borderWidth:0}]}, options:{plugins:{legend:{position:'bottom', labels:{color:'#8FAC9F'}}}}});
+}
+
+/* ---- GOALS ---- */
+RENDER.goals = function(){
+  const g = DATA.goals;
+  return `<div class="grid grid-2">
+    <div class="card">
+      <div class="card-hd"><h3>Your targets</h3></div>
+      <div class="field"><label>Daily calorie goal</label><input id="gCal" type="number" value="${g.calorieGoal}"></div>
+      <div class="field"><label>Daily water goal (ml)</label><input id="gWater" type="number" value="${g.waterGoal}"></div>
+      <div class="field"><label>Target weight (kg)</label><input id="gWeight" type="number" value="${g.weightGoal}"></div>
+      <div class="field"><label>Daily protein goal (g)</label><input id="gProtein" type="number" value="${g.proteinGoal}"></div>
+      <div class="field"><label>Daily steps goal</label><input id="gSteps" type="number" value="${g.stepsGoal}"></div>
+      <button class="btn btn-primary" onclick="saveGoals()">Save goals</button>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h3>Today vs goal</h3></div>
+      ${goalProgressRow('Calories', getLog(todayStr()).food.reduce((s,f)=>s+(f.cal||0),0), g.calorieGoal, 'var(--coral)')}
+      ${goalProgressRow('Water (ml)', getLog(todayStr()).waterMl, g.waterGoal, 'var(--blue)')}
+      ${goalProgressRow('Protein (g)', getLog(todayStr()).food.reduce((s,f)=>s+(f.protein||0),0), g.proteinGoal, 'var(--gold)')}
+    </div>
+  </div>`;
+};
+function goalProgressRow(label,val,goal,color){
+  const pct = Math.min(100,Math.round(val/goal*100));
+  return `<div style="margin-bottom:16px;"><div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;"><span style="color:var(--text-muted);">${label}</span><span style="font-weight:700;">${val} / ${goal}</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${color};"></div></div></div>`;
+}
+async function saveGoals(){
+  DATA.goals = {
+    calorieGoal:+document.getElementById('gCal').value||2200,
+    waterGoal:+document.getElementById('gWater').value||2500,
+    weightGoal:+document.getElementById('gWeight').value||DATA.profile.weight,
+    proteinGoal:+document.getElementById('gProtein').value||90,
+    stepsGoal:+document.getElementById('gSteps').value||8000
+  };
+  await saveData(); toast('Goals saved'); nav('goals');
+}
+
+/* ---- STREAKS & ACHIEVEMENTS ---- */
+const ACH_DEFS = [
+  {id:'first_log', icon:'🌱', name:'First Step', desc:'Log your first entry', test:d=>Object.keys(d.logs).length>=1},
+  {id:'streak3', icon:'🔥', name:'On a Roll', desc:'3-day streak', test:d=>d.streak.longest>=3},
+  {id:'streak7', icon:'⚡', name:'Week Warrior', desc:'7-day streak', test:d=>d.streak.longest>=7},
+  {id:'streak30', icon:'👑', name:'Habit Master', desc:'30-day streak', test:d=>d.streak.longest>=30},
+  {id:'water10', icon:'💧', name:'Hydrated', desc:'Hit water goal 10 times', test:d=>Object.values(d.logs).filter(l=>l.waterMl>=d.goals.waterGoal).length>=10},
+  {id:'meals20', icon:'🍎', name:'Mindful Eater', desc:'Log 20 meals', test:d=>Object.values(d.logs).reduce((s,l)=>s+l.food.length,0)>=20},
+  {id:'exercise10', icon:'💪', name:'Iron Will', desc:'Log 10 workouts', test:d=>Object.values(d.logs).reduce((s,l)=>s+l.exercises.length,0)>=10},
+  {id:'sleep7', icon:'😴', name:'Well Rested', desc:'Log sleep 7 times', test:d=>Object.values(d.logs).filter(l=>l.sleep).length>=7}
+];
+RENDER.streaks = function(){
+  const unlocked = ACH_DEFS.filter(a=>a.test(DATA));
+  return `
+  <div class="grid grid-3">
+    ${statCard('🔥','var(--gold)','var(--gold-dim)', DATA.streak.current, 'Current streak (days)', null)}
+    ${statCard('🏆','var(--teal)','var(--teal-dim)', DATA.streak.longest, 'Longest streak (days)', null)}
+    ${statCard('🎖️','var(--violet)','var(--violet-dim)', unlocked.length+' / '+ACH_DEFS.length, 'Achievements unlocked', null)}
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-hd"><h3>Achievements</h3></div>
+    <div class="badge-grid">
+      ${ACH_DEFS.map(a=>{const u=a.test(DATA); return `<div class="badge ${u?'unlocked':''}"><div class="b-ic">${a.icon}</div><div class="b-name">${a.name}</div><div class="b-desc">${a.desc}</div></div>`;}).join('')}
+    </div>
+  </div>`;
+};
+
+/* ---- ANTHROPIC API CALL ---- */
+async function callClaude(systemPrompt, userMessage){
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{role:"user", content: userMessage}]
+    })
+  });
+  const data = await response.json();
+  const text = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  return text || "Sorry, I couldn't generate a response just now.";
+}
+function userProfileSummary(){
+  const p = DATA.profile, g = DATA.goals;
+  const t = todayStr(); const log = getLog(t);
+  return `User profile: ${p.name}, age ${p.age}, gender ${p.gender}, height ${p.height}cm, weight ${p.weight}kg.
+Goals: ${g.calorieGoal} kcal/day, ${g.proteinGoal}g protein/day, ${g.waterGoal}ml water/day, target weight ${g.weightGoal}kg.
+Today so far: ${log.food.reduce((s,f)=>s+(f.cal||0),0)} kcal eaten, ${log.exercises.length} exercises logged, water ${log.waterMl}ml, sleep ${log.sleep?log.sleep.hours+'h':'not logged'}.`;
+}
+
+/* ---- AI DIET ASSISTANT ---- */
+RENDER.aidiet = function(){
+  const chat = DATA.aiChats.diet;
+  return `<div class="card">
+    <div class="card-hd"><h3>🤖 AI Diet Assistant</h3><span class="chip" style="color:var(--violet);">Personalized to your goals</span></div>
+    <div class="ai-chat-box" id="dietChat">
+      ${chat.length===0? `<div class="ai-msg bot">Namaste! I'm your diet assistant. Ask me anything — meal ideas within your calorie goal, whether a food fits your macros, or how to hit your protein target. What's on your mind?</div>` :
+        chat.map(m=>`<div class="ai-msg ${m.role}">${escapeHtml(m.text)}</div>`).join('')}
+    </div>
+    <div class="ai-input-row">
+      <input id="dietInput" placeholder="Ask about meals, macros, or nutrition..." onkeydown="if(event.key==='Enter')sendDietMsg()">
+      <button class="btn btn-primary" style="background:var(--violet); color:#1a0e33;" onclick="sendDietMsg()">Send</button>
+    </div>
+  </div>`;
+};
+async function sendDietMsg(){
+  const input = document.getElementById('dietInput');
+  const msg = input.value.trim(); if(!msg) return;
+  input.value='';
+  DATA.aiChats.diet.push({role:'user', text:msg});
+  renderChatOnly('dietChat', DATA.aiChats.diet, true);
+  const sys = `You are a friendly, knowledgeable nutrition assistant inside a health app called HealKaroAI. Give concise, practical, encouraging diet advice tailored to the user's data below. Keep responses under 150 words unless asked for detail. Never give medical diagnoses; suggest consulting a doctor/dietitian for medical concerns.\n\n${userProfileSummary()}`;
+  try{
+    const reply = await callClaude(sys, msg);
+    DATA.aiChats.diet.push({role:'bot', text:reply});
+  }catch(e){ DATA.aiChats.diet.push({role:'bot', text:"I couldn't reach the AI service just now. Please try again."}); }
+  await saveData();
+  renderChatOnly('dietChat', DATA.aiChats.diet, false);
+}
+
+/* ---- AI WORKOUT ASSISTANT ---- */
+RENDER.aiworkout = function(){
+  const chat = DATA.aiChats.workout;
+  return `<div class="card">
+    <div class="card-hd"><h3>🤖 AI Workout Assistant</h3><span class="chip" style="color:var(--violet);">Personalized to your goals</span></div>
+    <div class="ai-chat-box" id="workoutChat">
+      ${chat.length===0? `<div class="ai-msg bot">Ready to train? Ask me for a workout plan, form tips, or how to progress an exercise safely.</div>` :
+        chat.map(m=>`<div class="ai-msg ${m.role}">${escapeHtml(m.text)}</div>`).join('')}
+    </div>
+    <div class="ai-input-row">
+      <input id="workoutInput" placeholder="Ask about workouts, form, or programming..." onkeydown="if(event.key==='Enter')sendWorkoutMsg()">
+      <button class="btn btn-primary" style="background:var(--violet); color:#1a0e33;" onclick="sendWorkoutMsg()">Send</button>
+    </div>
+  </div>`;
+};
+async function sendWorkoutMsg(){
+  const input = document.getElementById('workoutInput');
+  const msg = input.value.trim(); if(!msg) return;
+  input.value='';
+  DATA.aiChats.workout.push({role:'user', text:msg});
+  renderChatOnly('workoutChat', DATA.aiChats.workout, true);
+  const t7 = last7Dates();
+  const exSummary = t7.map(d=>(DATA.logs[d]?.exercises||[]).map(e=>e.name).join(', ')).filter(Boolean).join(' | ') || 'no exercises logged recently';
+  const sys = `You are an encouraging, safety-conscious fitness coach inside a health app called HealKaroAI. Give concise, practical workout guidance tailored to the user's data. Keep responses under 150 words unless asked for detail. Never diagnose injuries; suggest a doctor/physio for pain or medical concerns.\n\n${userProfileSummary()}\nRecent exercises (last 7 days): ${exSummary}`;
+  try{
+    const reply = await callClaude(sys, msg);
+    DATA.aiChats.workout.push({role:'bot', text:reply});
+  }catch(e){ DATA.aiChats.workout.push({role:'bot', text:"I couldn't reach the AI service just now. Please try again."}); }
+  await saveData();
+  renderChatOnly('workoutChat', DATA.aiChats.workout, false);
+}
+function renderChatOnly(id, chat, showTyping){
+  const box = document.getElementById(id); if(!box) return;
+  box.innerHTML = chat.map(m=>`<div class="ai-msg ${m.role}">${escapeHtml(m.text)}</div>`).join('') + (showTyping? `<div class="ai-msg bot ai-typing"><span></span><span></span><span></span></div>`:'');
+  box.scrollTop = box.scrollHeight;
+}
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+/* ---- AI WEEKLY REPORT ---- */
+RENDER.aireport = function(){
+  const reports = DATA.weeklyReports;
+  const latest = reports[reports.length-1];
+  return `<div class="card">
+    <div class="card-hd"><h3>📋 AI Weekly Report</h3><button class="btn btn-primary" style="background:var(--violet); color:#1a0e33;" onclick="generateReport()">Generate this week's report</button></div>
+    <div id="reportBox">
+      ${latest? `<div class="stat-label" style="margin-bottom:10px;">Generated ${latest.date}</div><div style="white-space:pre-wrap; line-height:1.7; font-size:14.5px;">${escapeHtml(latest.text)}</div>` :
+        emptyState('📋','No report yet','Click "Generate" to get an AI summary of your last 7 days')}
+    </div>
+  </div>`;
+};
+async function generateReport(){
+  const box = document.getElementById('reportBox');
+  box.innerHTML = `<div class="ai-typing"><span></span><span></span><span></span></div>`;
+  const dates = last7Dates();
+  const summary = dates.map(d=>{
+    const l = DATA.logs[d]||{};
+    return `${d}: cal=${(l.food||[]).reduce((s,f)=>s+(f.cal||0),0)}, water=${l.waterMl||0}ml, sleep=${l.sleep?l.sleep.hours+'h':'none'}, spo2=${l.spo2||'none'}, weight=${l.weight||'none'}, exercises=${(l.exercises||[]).length}`;
+  }).join('\n');
+  const sys = `You are a supportive health coach writing a weekly progress report for a user of HealKaroAI. Write a warm, specific, encouraging summary (250-350 words) covering: nutrition consistency, hydration, sleep, exercise, and one or two concrete suggestions for next week. Use plain text with short paragraphs, no markdown headers. Base it only on the data given.\n\n${userProfileSummary()}`;
+  const userMsg = `Here is my daily data for the last 7 days:\n${summary}\n\nPlease write my weekly report.`;
+  try{
+    const reply = await callClaude(sys, userMsg);
+    DATA.weeklyReports.push({date: new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}), text: reply});
+    await saveData();
+  }catch(e){ box.innerHTML = emptyState('⚠️','Could not generate report','Please try again in a moment'); return; }
+  nav('aireport');
+}
+
+/* ---- ADMIN DASHBOARD ---- */
+RENDER.admin = function(){
+  if(DATA.profile.role!=='admin') return emptyState('🛡️','Admins only','You do not have access to this view');
+  return `<div class="card"><div class="card-hd"><h3>Loading platform stats…</h3></div></div>`;
+};
+async function loadAdminStats(){
+  const registry = await sGet('healkaro_registry') || {};
+  const usernames = Object.keys(registry);
+  let totalMeals=0, totalWorkouts=0, totalWater=0, activeStreaks=0;
+  const rows = [];
+  for(const u of usernames){
+    const d = await sGet('healkaro_user_'+u);
+    if(!d) continue;
+    const meals = Object.values(d.logs).reduce((s,l)=>s+l.food.length,0);
+    const workouts = Object.values(d.logs).reduce((s,l)=>s+l.exercises.length,0);
+    const water = Object.values(d.logs).reduce((s,l)=>s+(l.waterMl||0),0);
+    totalMeals+=meals; totalWorkouts+=workouts; totalWater+=water;
+    if(d.streak.current>0) activeStreaks++;
+    rows.push({u, name:d.profile.name, role:d.profile.role, meals, workouts, streak:d.streak.current, joined:d.profile.createdAt});
+  }
+  const el = document.getElementById('content');
+  el.innerHTML = `
+  <div class="grid grid-4">
+    ${statCard('👥','var(--teal)','var(--teal-dim)', usernames.length, 'Total users', null)}
+    ${statCard('🍽️','var(--coral)','var(--coral-dim)', totalMeals, 'Meals logged (all-time)', null)}
+    ${statCard('🏃','var(--gold)','var(--gold-dim)', totalWorkouts, 'Workouts logged', null)}
+    ${statCard('🔥','var(--violet)','var(--violet-dim)', activeStreaks, 'Users with active streak', null)}
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-hd"><h3>All users</h3></div>
+    <table class="mini-table"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Meals</th><th>Workouts</th><th>Streak</th><th>Joined</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.name}</td><td>${r.u}</td><td><span class="chip" style="${r.role==='admin'?'color:var(--gold);':''}">${r.role}</span></td><td>${r.meals}</td><td>${r.workouts}</td><td>${r.streak}d</td><td>${r.joined}</td></tr>`).join('')}</tbody></table>
+  </div>`;
+}
+
+/* ---- PROFILE ---- */
+RENDER.profile = function(){
+  const p = DATA.profile;
+  return `<div class="grid grid-2">
+    <div class="card">
+      <div class="card-hd"><h3>Your details</h3></div>
+      <div class="field"><label>Full name</label><input id="pfName" value="${p.name}"></div>
+      <div class="auth-row2">
+        <div class="field"><label>Age</label><input id="pfAge" type="number" value="${p.age}"></div>
+        <div class="field"><label>Gender</label><select id="pfGender"><option value="male" ${p.gender==='male'?'selected':''}>Male</option><option value="female" ${p.gender==='female'?'selected':''}>Female</option><option value="other" ${p.gender==='other'?'selected':''}>Other</option></select></div>
+      </div>
+      <div class="auth-row2">
+        <div class="field"><label>Height (cm)</label><input id="pfHeight" type="number" value="${p.height}"></div>
+        <div class="field"><label>Weight (kg)</label><input id="pfWeight" type="number" value="${p.weight}"></div>
+      </div>
+      <button class="btn btn-primary" onclick="saveProfile()">Save changes</button>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h3>Account</h3></div>
+      ${listRow('👤','var(--teal-dim)','var(--teal)','Username', p.username)}
+      ${listRow('🛡️','var(--gold-dim)','var(--gold)','Role', p.role)}
+      ${listRow('📅','var(--blue-dim)','var(--blue)','Member since', p.createdAt)}
+      ${listRow('🔥','var(--coral-dim)','var(--coral)','Current streak', DATA.streak.current+' days')}
+    </div>
+  </div>`;
+};
+async function saveProfile(){
+  DATA.profile.name = document.getElementById('pfName').value.trim() || DATA.profile.name;
+  DATA.profile.age = +document.getElementById('pfAge').value || DATA.profile.age;
+  DATA.profile.gender = document.getElementById('pfGender').value;
+  DATA.profile.height = +document.getElementById('pfHeight').value || DATA.profile.height;
+  DATA.profile.weight = +document.getElementById('pfWeight').value || DATA.profile.weight;
+  await saveData();
+  document.getElementById('sbUserName').textContent = DATA.profile.name;
+  document.getElementById('avatarInit').textContent = DATA.profile.name[0].toUpperCase();
+  toast('Profile updated');
+  nav('profile');
+}
+
+/* patch nav to also handle admin data load and admin menu visibility */
+const _origNav = nav;
+nav = function(view){
+  _origNav(view);
+  if(view==='admin') loadAdminStats();
+};
+
+/* show/hide admin nav item based on role after login */
+const _origLoginAs = loginAs;
+loginAs = async function(username, role, name){
+  await _origLoginAs(username, role, name);
+  document.getElementById('adminOnly').style.display = role==='admin' ? 'flex':'none';
+  document.getElementById('adminLabel').style.display = role==='admin' ? 'block':'none';
+};
+
+/* init */
+tryRestoreSession();
+</script>
+</body>
+</html>
